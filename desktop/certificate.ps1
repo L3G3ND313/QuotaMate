@@ -1,0 +1,12 @@
+param([string]$Address)
+$ErrorActionPreference='Stop'
+$ip=[Net.IPAddress]::Parse($Address)
+$rsa=[Security.Cryptography.RSA]::Create(2048)
+$req=[Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=QuotaMate',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
+$san=[Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+$san.AddIpAddress($ip)
+$req.CertificateExtensions.Add($san.Build())
+$cert=$req.CreateSelfSigned([DateTimeOffset]::UtcNow.AddMinutes(-5),[DateTimeOffset]::UtcNow.AddYears(1))
+[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx,''))
+$cert.Dispose()
+$rsa.Dispose()

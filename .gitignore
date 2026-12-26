@@ -1,0 +1,31 @@
+node_modules/
+dist/
+dist-server/
+Build/
+Releases/
+TestEnvironments/
+coverage/
+data/*
+!data/.gitkeep
+.env
+.env.*
+!.env.example
+*.log
+logs/
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.db
+*.db-*
+*.pair
+auth.json
+Local State
+Preferences
+*.pem
+*.key
+*.p12
+
+# Local agent tooling (skills, settings) belongs to whoever runs the agent.
+.agents/
+.claude/
+skills-lock.json

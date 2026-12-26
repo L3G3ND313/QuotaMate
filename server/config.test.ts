@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { ConfigError, loadTrackerConfig } from './config.js';
+import { removeDir, tempDir } from './testSupport.js';
+
+test('roles, device identity, and sync settings come from the environment', () => {
+  const directory = tempDir('config');
+  try {
+    const standalone = loadTrackerConfig({ DATA_DIR: directory });
+    assert.equal(standalone.role, 'standalone');
+    assert.equal(standalone.quotaPolling, true);
+    // The default device id is remembered, so a later hostname change keeps it.
+    const stored = JSON.parse(fs.readFileSync(path.join(directory, 'device.json'), 'utf8')) as { deviceId: string; installId: string };
+    assert.equal(stored.deviceId, standalone.deviceId);
+    assert.equal(loadTrackerConfig({ DATA_DIR: directory }).installId, stored.installId);
+
+    const collector = loadTrackerConfig({
+      DATA_DIR: directory,
+      TRACKER_ROLE: 'collector',
+      DEVICE_ID: 'laptop',
+      DEVICE_LABEL: 'Daniel laptop',
+      CENTRAL_URL: 'http://latitude7370:8893/',
+      SYNC_SECRET: 'shared-secret',
+      SYNC_BATCH_SIZE: '250'
+    });
+    assert.equal(collector.deviceId, 'laptop');
+    assert.equal(collector.deviceLabel, 'Daniel laptop');
+    assert.equal(collector.sync.centralUrl, 'http://latitude7370:8893');
+    assert.equal(collector.sync.batchSize, 250);
+    assert.equal(collector.quotaPolling, false, 'collectors leave account polling to the server');
+    assert.equal(collector.installId, stored.installId);
+
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, TRACKER_ROLE: 'server' }), ConfigError);
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, TRACKER_ROLE: 'collector', SYNC_SECRET: 'x' }), /CENTRAL_URL/);
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, TRACKER_ROLE: 'collector', CENTRAL_URL: 'ftp://x', SYNC_SECRET: 'x' }), ConfigError);
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, DEVICE_ID: 'bad id!' }), /DEVICE_ID/);
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, TRACKER_ROLE: 'hub' }), /TRACKER_ROLE/);
+  } finally {
+    removeDir(directory);
+  }
+});
+
+test('network settings default to loopback and reject a malformed PORT', () => {
+  const directory = tempDir('config-network');
+  try {
+    const defaults = loadTrackerConfig({ DATA_DIR: directory });
+    assert.deepEqual(defaults.network, { port: 8893, host: '127.0.0.1', allowedHosts: [] });
+    const custom = loadTrackerConfig({ DATA_DIR: directory, PORT: '18893', HOST: ' 100.87.157.44 ', ALLOWED_HOSTS: 'dash.example.com' });
+    assert.deepEqual(custom.network, { port: 18893, host: '100.87.157.44', allowedHosts: ['dash.example.com'] });
+    for (const port of ['0', '65536', '88a', '-1', '8893.5']) {
+      assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, PORT: port }), /PORT/, `PORT=${port}`);
+    }
+  } finally {
+    removeDir(directory);
+  }
+});
+
+test('sync privacy is full unless usage-only is asked for', () => {
+  const directory = tempDir('config-privacy');
+  try {
+    assert.equal(loadTrackerConfig({ DATA_DIR: directory }).sync.privacy, 'full');
+    assert.equal(loadTrackerConfig({ DATA_DIR: directory, SYNC_PRIVACY: 'Usage-Only' }).sync.privacy, 'usage-only');
+    assert.throws(() => loadTrackerConfig({ DATA_DIR: directory, SYNC_PRIVACY: 'private' }), /SYNC_PRIVACY/);
+  } finally {
+    removeDir(directory);
+  }
+});
