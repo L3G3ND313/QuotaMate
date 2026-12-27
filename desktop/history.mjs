@@ -27,7 +27,8 @@ export function summary(events, zone = "Asia/Tehran") {
     models = {},
     days = {},
     weeks = {};
-  const sessions = new Set();
+  const sessions = new Set(),
+    breakdown = new Map();
   let previous = 0,
     broken = 0,
     baseline = 0;
@@ -42,6 +43,19 @@ export function summary(events, zone = "Asia/Tehran") {
     sessions.add(e.s);
     if (!e.d) continue;
     e.d.forEach((v, i) => (sums[i] += v));
+    const key = [e.s, e.m, e.reasoning, e.speed, e.device].join("|");
+    const row = breakdown.get(key) ?? {
+      id: e.s,
+      m: e.m,
+      reasoning: e.reasoning,
+      speed: e.speed,
+      source: e.device ? "پایش دستگاه" : "تاریخچه بدون انتساب قطعی",
+      t: e.t,
+      d: [0, 0, 0, 0, 0],
+    };
+    row.last = e.t;
+    e.d.forEach((v, i) => (row.d[i] += v));
+    breakdown.set(key, row);
     const day = fmt.format(e.t),
       d = new Date(day);
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7));
@@ -54,6 +68,7 @@ export function summary(events, zone = "Asia/Tehran") {
       target[key] = (target[key] || 0) + e.d[0];
   }
   return {
+    breakdown: [...breakdown.values()],
     first: events[0]?.t,
     end: previous,
     sessions: sessions.size,

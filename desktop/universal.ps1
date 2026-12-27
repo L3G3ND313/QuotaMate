@@ -4,13 +4,13 @@ $bootstrap=Join-Path (Split-Path $repoRoot -Parent) 'Initialize-Environment.ps1'
 if(Test-Path -LiteralPath $bootstrap){. $bootstrap}
 if(!$env:QM_ROOT){$env:QM_ROOT=$repoRoot}
 Set-Location -LiteralPath $repoRoot
-$release="$env:QM_ROOT\Releases\0.2.2"
+$release="$env:QM_ROOT\Releases\0.2.3"
 $phase2=Join-Path $env:QM_ROOT 'Build\phase2'
 if(!$Work){$Work=Join-Path $phase2 "set-$([Guid]::NewGuid().ToString('N').Substring(0,8))"}
 $work=[IO.Path]::GetFullPath($Work)
 if(!$work.StartsWith($phase2+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Build staging must remain under Build\phase2.'}
 New-Item -ItemType Directory -Force $work |Out-Null
-$work|Set-Content "$env:QM_ROOT\Build\phase2\latest.txt"
+if(!$Final){$work|Set-Content "$env:QM_ROOT\Build\phase2\latest.txt"}
 $csc="$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $icon=Join-Path $repoRoot 'assets\branding\quotamate-icon.ico'
 $installerIcon=Join-Path $repoRoot 'assets\branding\quotamate-installer.ico'
@@ -40,7 +40,7 @@ foreach($arch in 'x64','arm64'){
  $app="$target\resources\app"
  New-Item -ItemType Directory "$app\desktop","$app\dist-server\codex"|Out-Null
  Copy-Item dist $app -Recurse
- '{"name":"quotamate","productName":"QuotaMate","version":"0.2.2","type":"module","main":"desktop/main.mjs"}' |Set-Content "$app\package.json" -Encoding ascii
+ '{"name":"quotamate","productName":"QuotaMate","version":"0.2.3","type":"module","main":"desktop/main.mjs"}' |Set-Content "$app\package.json" -Encoding ascii
  New-Item -ItemType Directory "$app\assets\branding"|Out-Null
  Copy-Item assets\branding\quotamate-icon.ico,assets\branding\quotamate-tray.png "$app\assets\branding"
  Copy-Item LICENSE,ATTRIBUTIONS.md,THIRD_PARTY_NOTICES.md $app
@@ -57,7 +57,7 @@ foreach($arch in 'x64','arm64'){
 $reportDir=Join-Path $release 'Reports';New-Item -ItemType Directory -Force $reportDir|Out-Null
 $inventory|Set-Content (Join-Path $reportDir 'BINARIES_FA.md')
 if(!$StageOnly){
- $out=if($Final){"$release\Official\QuotaMate-0.2.2-Universal-Setup.exe"}else{"$work\test-setup.exe"}
+ $out=if($Final){"$release\Official\QuotaMate-0.2.3-Universal-Setup.exe"}else{"$work\test-setup.exe"}
  $setupFlags=@($flags |Where-Object {$_ -notlike '/win32icon:*'})+@('/define:SETUP',"/win32icon:$installerIcon")
  & $csc @setupFlags "/resource:$work\x64.zip,x64.zip" "/resource:$work\arm64.zip,arm64.zip" "/out:$out" desktop\Universal.cs
  if($LASTEXITCODE -or (Get-QuotaMachine $out) -ne 332){throw 'setup'}

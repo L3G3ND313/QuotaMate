@@ -179,13 +179,23 @@ async function boot() {
         cancelId: 0,
       })
     ).response === 1;
+  function stableReset(w, t) {
+    const prior = all(
+      "select reset from QuotaSnapshots where k=? and abs(reset-?)<=2000 and t<=? and reset>? order by t desc limit 1",
+      w.k,
+      w.reset,
+      t,
+      t,
+    )[0];
+    return prior?.reset ?? w.reset;
+  }
   function sample(t, raw, source) {
     for (const w of windows(raw))
       run(
         "insert or ignore into QuotaSnapshots values(?,?,?,?,?)",
         w.k,
         t,
-        w.reset,
+        stableReset(w, t),
         w.used,
         source,
       );
@@ -351,7 +361,7 @@ async function boot() {
           "insert or ignore into QuotaSnapshots values(?,?,?,?,'official')",
           w.k,
           t,
-          w.reset,
+          stableReset(w, t),
           w.used,
         );
       provider = "متصل";

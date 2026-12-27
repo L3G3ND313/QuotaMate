@@ -58,6 +58,8 @@ const pct = (v: number) =>
   Number.isFinite(v)
     ? (v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "٪"
     : "—";
+const interval = (pair?: number[]) =>
+  pair ? pct(pair[0]) + " تا " + pct(pair[1]) : "نامشخص";
 const num = (n: number) =>
   Number.isFinite(n) ? n.toLocaleString("en-US") : "—";
 let zone = "Asia/Tehran";
@@ -191,7 +193,28 @@ function App() {
     <>
       <div className="metrics">
         <section>
-          مصرف تخمینی این دستگاه<h2 className="blue">{pct(local?.estimate)}</h2>
+          مصرف تخمینی این دستگاه
+          <h2 className="blue">
+            {local?.estimate == null
+              ? interval(local?.bounds?.local)
+              : pct(local.estimate)}
+          </h2>
+          <small>
+            {local?.method} • پوشش وزنی رخدادها {pct(local?.coverage)} (
+            {local?.matched} از {local?.totalEvents})
+          </small>
+          {local?.estimate != null && (
+            <p>بازهٔ ممکن {interval(local.bounds.local)}</p>
+          )}
+          {local?.limitedRange ? (
+            <p>
+              فقط رخدادهای ثبت‌شده، با فرض تأخیر حداکثر{" "}
+              {3 * s.config.period + 5} ثانیه و گرد کردن درصد. سوابق گمشده خارج
+              از این کران‌اند.
+            </p>
+          ) : (
+            <p>حدود حساب به تنهایی سهم دستگاه را مشخص نمی‌کنند.</p>
+          )}
           <small>{local?.confidence || "شواهد ناکافی"}</small>
         </section>
         <section>
@@ -203,7 +226,13 @@ function App() {
           )}
         </section>
         <section>
-          بودجه شخصی باقی‌مانده<h2>{pct(personal?.left)}</h2>
+          بودجه شخصی باقی‌مانده
+          <h2>
+            {personal ? pct(personal.left) : interval(local?.bounds?.left)}
+          </h2>
+          {local?.bounds?.left[0] < 0 && !personal && (
+            <strong>احتمال عبور از بودجه</strong>
+          )}
           <small>استفاده {pct(personal?.utilization)}</small>
           {personal?.over > 0 && (
             <strong> اضافه‌مصرف {pct(personal.over)}</strong>
@@ -211,7 +240,11 @@ function App() {
         </section>
         <section>
           سایر مصرف‌ها و مصرف نامشخص
-          <h2 className="orange">{pct(local?.residual)}</h2>
+          <h2 className="orange">
+            {local?.residual == null
+              ? interval(local?.bounds?.other)
+              : pct(local.residual)}
+          </h2>
           <small>اختلاف حساب و برآورد محلی</small>
         </section>
       </div>
@@ -424,6 +457,12 @@ function App() {
                       {local.observed.sessions} نشست منطبق
                     </p>
                     {local.reason && <p>{local.reason}</p>}
+                    {local.ignoredDips > 0 && (
+                      <p>
+                        افت موقت یک واحدی میان دو نمونه برابر در محاسبه کنار
+                        گذاشته شد. نمونه اصلی در تاریخچه موجود است.
+                      </p>
+                    )}
                     {local.pending.sessions > 0 && (
                       <>
                         <p>
@@ -564,6 +603,38 @@ function App() {
         )}
         {tab === 2 && (
           <>
+            <section>
+              <details>
+                <summary>دوره‌های حساب • اولین و آخرین مشاهده</summary>
+                {s.local.periods.map((r: any) => (
+                  <p key={r.k + r.reset}>
+                    {r.k} • بازنشانی {date(r.reset)} • {date(r.first)} (
+                    {pct(r.initial)}) تا {date(r.t)} ({pct(r.used)}) • {r.n}{" "}
+                    نمونه • آخرین منبع{" "}
+                    {r.source === "official" ? "رسمی" : "تاریخی"}
+                  </p>
+                ))}
+              </details>
+              <details>
+                <summary>
+                  جزئیات مشاهده‌شدهٔ نشست و مدل در محدودهٔ انتخابی
+                </summary>
+                {s.stats.breakdown.map((r: any, i: number) => (
+                  <p key={i}>
+                    {r.id?.slice(0, 8)} • {r.m} • {r.reasoning ?? "—"} •{" "}
+                    {r.speed ?? "—"} • {date(r.t)} تا {date(r.last)} •{" "}
+                    {r.source} • کل {num(r.d[0])}، ورودی {num(r.d[1])}، کش{" "}
+                    {num(r.d[2])}، خروجی {num(r.d[3])}، استدلال {num(r.d[4])} •
+                    سهم تخمینی در کل بازهٔ رسمی جاری{" "}
+                    {pct(
+                      local?.groups.find(
+                        (g: any) => g.session === r.id && g.m === r.m,
+                      )?.estimate,
+                    )}
+                  </p>
+                ))}
+              </details>
+            </section>
             <section>
               نشست {s.stats.sessions} • از {date(s.stats.first)} تا{" "}
               {date(s.stats.end)}
@@ -778,7 +849,10 @@ function App() {
           <>
             <section>
               <h3>ارزیابی شواهد</h3>رسمی {pct(w?.used)} • تخصیص نیافته{" "}
-              {pct(local?.residual)} • توکن {num(s.total)}
+              {local?.residual == null
+                ? interval(local?.bounds?.other)
+                : pct(local.residual)}{" "}
+              • توکن {num(s.total)}
               <p>
                 پوشش اختلاف شمارنده{" "}
                 {s.count

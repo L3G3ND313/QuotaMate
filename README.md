@@ -6,6 +6,15 @@
   <img src="docs/assets/logo.png" alt="QuotaMate segmented Q logo" width="120">
   <h1>QuotaMate</h1>
   <p><strong>Know Your Usage. Manage Your Quota.</strong></p>
+
+## 0.2.3 — Local estimates and uncertainty
+
+Only the account reading is official. [Codex App Server](https://developers.openai.com/codex/app-server/) exposes account limits and thread token counts in different units. [Top Chats](https://help.openai.com/en/articles/20001478-reviewing-work-and-codex-usage-and-using-personal-analytics-in-chatgpt-desktop) can include lifetime credits. These cannot establish a weekly device percentage.
+
+Confirm history only if it belongs to this account and device. Exclusive training is optional. Passive estimates require at least three consistent active blocks per model and token mix and three idle blocks in the same window. We subtract median idle drift and reject weak or unstable signals. Concurrent usage can bias the estimate.
+
+Bounds apply to observed activity only. They merge overlapping activity spans, allow three poll intervals plus five seconds for reporting and one percentage point per merged span for rounding. The lower bound is zero. Missing history and longer delays can invalidate the range. Coverage measures matched token weight, not accuracy. Residual usage includes unknown sources. The existing download points to the prior published build.
+
   <p>Open-source Windows desktop monitoring for Codex and Claude Code activity, historical token use, and personal AI budgets.</p>
 </div>
 

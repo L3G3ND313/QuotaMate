@@ -27,6 +27,7 @@ export type Observation = {
   sub: boolean;
   fork: boolean;
   reasoning?: string;
+  speed?: string;
 };
 export function delta(a: number[], b: number[]) {
   const d = b.map((x, i) => x - a[i]);
@@ -120,6 +121,7 @@ export async function recover(
               return;
             }
             if (x?.type === "turn_context") {
+              state.speed = p?.service_tier ?? p?.speed;
               state.reasoning = p?.effort ?? p?.reasoning_effort;
               state.m =
                 typeof p?.model === "string" && modelPattern.test(p.model)
@@ -154,6 +156,11 @@ export async function recover(
               sub: state.sub,
               fork: state.fork,
               reasoning: state.reasoning,
+              ...(["fast", "standard", "priority", "default", "flex"].includes(
+                state.speed,
+              )
+                ? { speed: state.speed }
+                : {}),
             });
             if (!added) r.duplicates++;
             else if (!state.prev) r.baseline += a[0];

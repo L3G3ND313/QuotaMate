@@ -33,6 +33,9 @@ export function clean(e) {
     live,
     fork,
     sub,
+    ...(["fast", "standard", "priority", "default", "flex"].includes(e.speed)
+      ? { speed: e.speed }
+      : {}),
     ...(["low", "medium", "high", "xhigh", "minimal", "none"].includes(
       e.reasoning,
     )

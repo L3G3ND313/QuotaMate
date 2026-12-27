@@ -11,11 +11,11 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("0.2.2.0")]
+[assembly:AssemblyVersion("0.2.3.0")]
 [assembly:AssemblyProduct("QuotaMate")]
 class QuotaMate{
  [DllImport("kernel32.dll",SetLastError=true)]static extern bool IsWow64Process2(IntPtr h,out ushort process,out ushort native);
- static string version="0.2.2",here=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'),arch;
+ static string version="0.2.3",here=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'),arch;
  static bool quiet;
  static string P(string a,string b){return Path.Combine(a,b);}
  static void Guard(bool good,string message){if(!good)throw new Exception(message);}

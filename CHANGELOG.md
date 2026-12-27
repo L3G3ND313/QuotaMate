@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+Conditional usage bounds, passive calibration, reset jitter handling and session history.
+
+کران مشروط مصرف، کالیبراسیون تدریجی، تطبیق زمان بازنشانی و گزارش نشست‌ها.
+
 ## 0.2.2 — Universal Windows Edition
 
 ### English
