@@ -781,6 +781,7 @@ async function boot() {
           liveSince = Date.now();
           watch = true;
           watchFiles();
+          void poll();
         }
         break;
       }
@@ -1143,6 +1144,7 @@ async function boot() {
       await scan(null, true);
       watch = true;
       watchFiles();
+      void poll();
     } catch {
       audit("resume-error");
     }
