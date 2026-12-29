@@ -752,6 +752,7 @@ async function boot() {
           ))
         ) {
           config.resume = !!x;
+          config.autoConnect = !!x;
           config.home = env.QM_SOURCE;
           save();
         }
@@ -791,6 +792,7 @@ async function boot() {
         for (const w of watchers) w.close();
         watchers = [];
         config.resume = false;
+        config.autoConnect = false;
         save();
         break;
       case "poll":
@@ -1138,7 +1140,11 @@ async function boot() {
         audit("scan-error");
       }
   }, 30000);
-  if (config.resume && config.home === env.QM_SOURCE) {
+  const autoConnect = config.autoConnect !== false && providerAllowed() && scope !== "unresolved" && config.mode !== "remote";
+  if ((config.resume && config.home === env.QM_SOURCE) || autoConnect) {
+    config.home = env.QM_SOURCE;
+    config.autoConnect = true;
+    save();
     liveSince = Date.now();
     try {
       await scan(null, true);
